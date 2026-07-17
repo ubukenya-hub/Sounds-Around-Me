@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matching Game</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap');
+:root{
+  --papyrus:#FFF9EF; --bark:#1E2A32; --grass:#2E9E5B; --mango:#FFB627;
+  --hibiscus:#E23E57; --sky:#2D9CDB; --deep:#123A2E; --line:#E7DCC6;
+  --shadow:0 6px 0 rgba(30,42,50,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--papyrus);color:var(--bark);
+  font-family:'Nunito',system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:18px}
+h1,h2,h3,.disp{font-family:'Fredoka','Nunito',sans-serif;letter-spacing:.2px;margin:0 0 10px}
+h1{font-size:clamp(28px,6vw,46px);color:var(--deep)}
+h2{font-size:clamp(22px,4.5vw,32px);color:var(--deep)}
+h3{font-size:clamp(18px,3.6vw,22px)}
+.eyebrow{font-family:'Fredoka';font-size:13px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--hibiscus);font-weight:600;margin-bottom:4px}
+.card{background:#fff;border:3px solid var(--bark);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin:0 0 20px}
+.stripe{height:14px;border-radius:99px;margin:0 0 18px;
+  background:repeating-linear-gradient(90deg,var(--grass) 0 28px,var(--mango) 28px 56px,var(--hibiscus) 56px 84px,var(--sky) 84px 112px)}
+.btn{font-family:'Fredoka';font-size:18px;font-weight:600;border:3px solid var(--bark);
+  border-radius:16px;padding:12px 20px;background:var(--mango);color:var(--bark);
+  cursor:pointer;box-shadow:0 5px 0 var(--bark);transition:transform .08s,box-shadow .08s;min-height:52px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--bark)}
+.btn:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.btn.green{background:var(--grass);color:#fff}
+.btn.sky{background:var(--sky);color:#fff}
+.btn.red{background:var(--hibiscus);color:#fff}
+.btn.ghost{background:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{text-align:center}
+.muted{color:#5C6B75;font-size:15px}
+ul{padding-left:20px} li{margin:5px 0}
+
+/* Sound wall */
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px}
+.tile{aspect-ratio:1;border:3px solid var(--bark);border-radius:18px;display:flex;
+  align-items:center;justify-content:center;font-family:'Fredoka';font-weight:700;
+  font-size:clamp(24px,6vw,34px);color:#fff;cursor:pointer;box-shadow:0 5px 0 var(--bark);
+  transition:transform .1s}
+.tile:active{transform:translateY(4px) scale(.97)}
+.tile:focus-visible{outline:4px solid var(--bark);outline-offset:3px}
+.tile.c0{background:var(--grass)} .tile.c1{background:var(--mango);color:var(--bark)}
+.tile.c2{background:var(--hibiscus)} .tile.c3{background:var(--sky)}
+.stage{margin-top:16px;border:3px dashed var(--line);border-radius:22px;padding:22px;text-align:center;background:#fff}
+.stage .big{font-size:clamp(64px,18vw,110px);line-height:1;margin:6px 0}
+.stage .lett{font-family:'Fredoka';font-size:clamp(40px,10vw,64px);font-weight:700;color:var(--deep)}
+.stage .word{font-family:'Fredoka';font-size:clamp(22px,5vw,30px);font-weight:600}
+.stage .word b{color:var(--hibiscus)}
+
+/* Flashcard */
+.fc{perspective:1000px;max-width:340px;margin:0 auto}
+.fc-inner{position:relative;width:100%;aspect-ratio:3/4;transition:transform .5s;transform-style:preserve-3d}
+.fc.flipped .fc-inner{transform:rotateY(180deg)}
+.fc-face{position:absolute;inset:0;backface-visibility:hidden;border:4px solid var(--bark);
+  border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 7px 0 var(--bark);background:#fff}
+.fc-front{background:var(--sky);color:#fff}
+.fc-front .l{font-family:'Fredoka';font-size:clamp(90px,26vw,150px);font-weight:700;line-height:1}
+.fc-back{transform:rotateY(180deg);background:var(--mango)}
+.fc-back .e{font-size:clamp(70px,20vw,110px)}
+.fc-back .w{font-family:'Fredoka';font-size:clamp(24px,6vw,34px);font-weight:700}
+
+/* Games */
+.pic-prompt{font-size:clamp(70px,22vw,120px);text-align:center;line-height:1.1;margin:6px 0}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:420px;margin:14px auto 0}
+.choice{aspect-ratio:1;border:3px solid var(--bark);border-radius:20px;background:#fff;
+  font-family:'Fredoka';font-size:clamp(34px,9vw,48px);font-weight:700;cursor:pointer;
+  box-shadow:0 6px 0 var(--bark);color:var(--deep)}
+.choice:active{transform:translateY(4px);box-shadow:0 2px 0 var(--bark)}
+.choice.right{background:var(--grass);color:#fff}
+.choice.wrong{background:#F3C6CD}
+.score{font-family:'Fredoka';font-size:20px;font-weight:600}
+.stars{font-size:26px;letter-spacing:3px;min-height:34px}
+.feedback{font-family:'Fredoka';font-size:22px;font-weight:600;min-height:34px;margin-top:10px}
+
+/* Match game */
+.match{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:520px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:12px}
+.mitem{border:3px solid var(--bark);border-radius:18px;padding:14px;background:#fff;
+  font-family:'Fredoka';font-size:30px;font-weight:700;text-align:center;cursor:pointer;
+  box-shadow:0 5px 0 var(--bark)}
+.mitem.sel{background:var(--sky);color:#fff}
+.mitem.done{background:var(--grass);color:#fff;opacity:.65;cursor:default}
+.mitem.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{background:transparent}.wrap{padding:8px}
+</style></head><body>
+<script>window.PHONICS_AUDIO_BASE='./audio/';</script>
+<div class="wrap">
+<div class="card">
+  <div class="eyebrow">Play · Matching game</div>
+  <h2>Match the Letter to the Picture</h2>
+  <p class="muted">Tap a letter, then tap the picture that begins with that sound.</p>
+  <div class="row center" style="justify-content:center;margin-bottom:10px">
+    <button class="btn ghost" id="how" style="font-size:16px;padding:8px 14px;min-height:44px">🔊 How do I play?</button>
+  </div>
+  <div class="match" id="mg">
+    <div class="col" id="colL"></div>
+    <div class="col" id="colR"></div>
+  </div>
+  <div class="feedback center" id="mfb"></div>
+  <div class="row center" style="justify-content:center;margin-top:14px">
+    <button class="btn green" id="newset">🔄 New pictures</button>
+  </div>
+</div>
+<script>
+(function(){
+const LETTERS=[["A","ah","avocado","🥑"],["B","buh","banana","🍌"],["C","kuh","cassava","🍠"],["D","duh","drum","🥁"],["E","eh","egg","🥚"],["F","ff","fish","🐟"],["G","guh","goat","🐐"],["H","huh","hoe","⛏️"],["I","ih","insect","🐜"],["J","juh","jackfruit","🍈"],["K","kuh","kite","🪁"],["L","ll","lion","🦁"],["M","mm","mango","🥭"],["N","nn","nest","🪹"],["O","oh","orange","🍊"],["P","puh","pineapple","🍍"],["Q","kwuh","queen","👑"],["R","rr","rice","🍚"],["S","sss","sun","☀️"],["T","tuh","tomato","🍅"],["U","uh","umbrella","☂️"],["V","vv","van","🚐"],["W","wuh","water","💧"],["X","ks","box","📦<svg viewBox=\"0 0 120 80\" style=\"height:1em;width:auto;vertical-align:-.16em;margin-left:.18em\"><rect x=\"4\" y=\"10\" width=\"112\" height=\"62\" rx=\"8\" fill=\"#1E2A32\"/><rect x=\"10\" y=\"16\" width=\"100\" height=\"50\" rx=\"5\" fill=\"#FFF9EF\"/><rect x=\"17\" y=\"22\" width=\"12\" height=\"38\" rx=\"3\" fill=\"#E23E57\" stroke=\"#1E2A32\" stroke-width=\"2\"/><rect x=\"33\" y=\"25\" width=\"12\" height=\"32\" rx=\"3\" fill=\"#FFB627\" stroke=\"#1E2A32\" stroke-width=\"2\"/><rect x=\"49\" y=\"28\" width=\"12\" height=\"26\" rx=\"3\" fill=\"#2E9E5B\" stroke=\"#1E2A32\" stroke-width=\"2\"/><rect x=\"65\" y=\"31\" width=\"12\" height=\"20\" rx=\"3\" fill=\"#2D9CDB\" stroke=\"#1E2A32\" stroke-width=\"2\"/><rect x=\"81\" y=\"33\" width=\"12\" height=\"16\" rx=\"3\" fill=\"#E23E57\" stroke=\"#1E2A32\" stroke-width=\"2\"/><rect x=\"97\" y=\"35\" width=\"9\" height=\"12\" rx=\"3\" fill=\"#FFB627\" stroke=\"#1E2A32\" stroke-width=\"2\"/><g transform=\"rotate(-14 40 6)\"><rect x=\"37\" y=\"2\" width=\"4\" height=\"34\" rx=\"2\" fill=\"#C98B4B\" stroke=\"#1E2A32\" stroke-width=\"2\"/><circle cx=\"39\" cy=\"4\" r=\"6\" fill=\"#1E2A32\"/></g><g transform=\"rotate(13 84 6)\"><rect x=\"81\" y=\"2\" width=\"4\" height=\"34\" rx=\"2\" fill=\"#C98B4B\" stroke=\"#1E2A32\" stroke-width=\"2\"/><circle cx=\"83\" cy=\"4\" r=\"6\" fill=\"#1E2A32\"/></g></svg>","bo<b>x</b> &middot; xylophone"],["Y","yuh","yam","🍠"],["Z","zz","zebra","🦓"]];
+
+const AUDIO_BASE = (window.PHONICS_AUDIO_BASE || './audio/');
+let CUR = null, VOICE = null;
+function pickVoice(){ if(!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices();
+  VOICE = v.find(x=>/en-GB/i.test(x.lang)) || v.find(x=>/^en/i.test(x.lang)) || v[0] || null; }
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+function tts(text, rate){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate || 0.8; u.pitch = 1.1; if(VOICE) u.voice = VOICE;
+  speechSynthesis.speak(u);
+}
+function stopAll(){
+  if(CUR){ CUR.pause(); CUR = null; }
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+}
+/* play(clipName, fallbackText, {rate, then}) */
+function play(clip, fallback, opt){
+  opt = opt || {};
+  stopAll();
+  const src = (window.PHONICS_CLIPS && window.PHONICS_CLIPS[clip]) || (AUDIO_BASE + clip + '.mp3');
+  const a = new Audio(src);
+  a.playbackRate = opt.rate || 1;
+  CUR = a;
+  a.onended = () => { if(CUR === a) CUR = null; if(opt.then) opt.then(); };
+  a.onerror = () => { CUR = null; if(fallback) tts(fallback, opt.rate); if(opt.then) setTimeout(opt.then, 1200); };
+  const pr = a.play();
+  if(pr && pr.catch) pr.catch(() => { CUR = null; if(fallback) tts(fallback, opt.rate); });
+}
+function sayLetter(L, then){
+  play('letter-' + L[0].toLowerCase(),
+       L[0] + '. ' + L[0] + ' says ' + L[1] + '. ' + L[1] + ', ' + L[1] + ', ' + L[2] + '.',
+       { rate: 1, then: then });
+}
+const PRAISE = ['praise-1','praise-2','praise-3'];
+const PRAISE_TXT = ['Well done!','Great listening!','You did it! I am proud of you.'];
+function praise(then){ const i = Math.floor(Math.random()*3);
+  play(PRAISE[i], PRAISE_TXT[i], { then: then }); }
+
+const colL=document.getElementById('colL'), colR=document.getElementById('colR'),
+      mfb=document.getElementById('mfb');
+const HOW = 'Tap a letter, then find the picture that begins with that sound.';
+let sel = null, pairs = [], matched = 0;
+function shuffle(a){ return a.slice().sort(()=>Math.random()-0.5); }
+function deal(){
+  sel = null; matched = 0; mfb.textContent = '';
+  pairs = shuffle(LETTERS).slice(0,4);
+  colL.innerHTML = ''; colR.innerHTML = '';
+  shuffle(pairs).forEach(L=>{
+    const b = document.createElement('button');
+    b.className='mitem'; b.textContent=L[0]; b.dataset.k=L[0];
+    b.setAttribute('aria-label','Letter '+L[0]);
+    b.onclick = ()=>{ if(b.classList.contains('done')) return;
+      colL.querySelectorAll('.mitem').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); sel = b; sayLetter(L); };
+    colL.appendChild(b);
+  });
+  shuffle(pairs).forEach(L=>{
+    const b = document.createElement('button');
+    b.className='mitem'; b.innerHTML=L[3]; b.dataset.k=L[0];
+    b.setAttribute('aria-label','Picture of '+(L[0]==='X'?'a box and a xylophone':L[2]));
+    b.onclick = ()=>{ if(b.classList.contains('done')) return;
+      if(!sel){ mfb.textContent = 'Tap a letter first'; play('prompt-match', HOW); return; }
+      if(sel.dataset.k === b.dataset.k){
+        sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
+        matched++; sel = null; mfb.textContent = '⭐ Match!';
+        if(matched === 4){ mfb.textContent = '🎉 All matched!'; play('finish','Wonderful work!'); }
+        else praise();
+      } else {
+        b.classList.add('shake'); setTimeout(()=>b.classList.remove('shake'), 320);
+        mfb.textContent = 'Not this one — listen again';
+        play('prompt-listen-again', 'Listen again.', { then: ()=>sayLetter(L) });
+      }
+    };
+    colR.appendChild(b);
+  });
+}
+document.getElementById('how').onclick = ()=>play('prompt-match', HOW);
+document.getElementById('newset').onclick = ()=>{ stopAll(); deal(); };
+deal();
+})();
+</script></div></body></html>
